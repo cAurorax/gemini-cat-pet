@@ -1,0 +1,12 @@
+{
+  "name": "gemini-cat-pet",
+  "displayName": "Gemini Cat Pet",
+  "description": "Custom 18-frame hand-drawn chibi desktop companion & MCP App plugin for Google Antigravity — global standalone low-CPU transparent overlay, non-blocking HTML control panel, real-time lifecycle hooks, and dual looping completion/attention alerts.",
+  "version": "1.0.0",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "打开我的 Gemini 猫娘桌面贴边宠物",
+    "在右侧边栏打开 Gemini Cat Pet 宠物舞台",
+    "让猫娘切到星星眼开心表情并说一句鼓励的话"
+  ]
+}

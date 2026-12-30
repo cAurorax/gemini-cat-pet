@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title></title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden; background: transparent;
+      user-select: none; -webkit-user-select: none;
+      font-family: "Segoe UI", system-ui, "Microsoft YaHei UI", sans-serif;
+    }
+    #gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    #fx-canvas { display: none; }
+    #bubble {
+      position: fixed; left: 0; top: 0;
+      transform: translate(-50%, -100%) scale(0.96);
+      max-width: 240px; padding: 5px 11px; border-radius: 13px;
+      border: 1px solid rgba(132, 206, 255, 0.56);
+      background: rgba(14, 18, 32, 0.94);
+      color: #f4f7ff; font-size: 11.5px; line-height: 1.32;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease; z-index: 20;
+    }
+    #bubble.visible { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+    #bubble.below { transform: translate(-50%, 0%) scale(0.96); }
+    #bubble.below.visible { transform: translate(-50%, 0%) scale(1); }
+    #bubble.below.variant-done { animation: donePulseBelow 0.95s ease-in-out infinite alternate; }
+    #bubble.below.variant-attention { animation: attnPulseBelow 0.72s ease-in-out infinite alternate; }
+    #bubble.variant-thinking {
+      border-color: rgba(192, 132, 252, 0.72);
+      box-shadow: 0 6px 20px rgba(168, 85, 247, 0.32);
+    }
+    #bubble.variant-working {
+      border-color: rgba(94, 234, 212, 0.72);
+      box-shadow: 0 6px 20px rgba(45, 212, 191, 0.28);
+    }
+    #bubble.variant-error {
+      border-color: rgba(251, 146, 60, 0.82);
+      box-shadow: 0 6px 22px rgba(249, 115, 22, 0.36);
+    }
+    #bubble.variant-done {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-color: rgba(253, 224, 71, 0.92);
+      background: linear-gradient(135deg, rgba(16, 28, 48, 0.96), rgba(38, 20, 58, 0.96));
+      box-shadow: 0 0 18px rgba(94, 234, 212, 0.55), 0 0 28px rgba(253, 224, 71, 0.42);
+      animation: donePulse 0.95s ease-in-out infinite alternate;
+    }
+    #bubble.variant-attention {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-color: rgba(251, 146, 60, 0.96);
+      background: linear-gradient(135deg, rgba(48, 22, 18, 0.96), rgba(58, 18, 38, 0.96));
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.62), 0 0 28px rgba(244, 114, 182, 0.45);
+      animation: attnPulse 0.72s ease-in-out infinite alternate;
+    }
+    @keyframes donePulse {
+      from { transform: translate(-50%, -100%) scale(1); }
+      to { transform: translate(-50%, -106%) scale(1.06); }
+    }
+    @keyframes attnPulse {
+      from { transform: translate(-50%, -100%) scale(1); }
+      to { transform: translate(-50%, -108%) scale(1.08); }
+    }
+    @keyframes donePulseBelow {
+      from { transform: translate(-50%, 0%) scale(1); }
+      to { transform: translate(-50%, 6%) scale(1.06); }
+    }
+    @keyframes attnPulseBelow {
+      from { transform: translate(-50%, 0%) scale(1); }
+      to { transform: translate(-50%, 8%) scale(1.08); }
+    }
+    #calib-overlay { position: fixed; inset: 0; display: none; z-index: 50; background: rgba(8, 12, 22, 0.18); }
+    #calib-overlay.active { display: block; }
+    #calib-line {
+      position: absolute; height: 4px; border-radius: 99px;
+      background: linear-gradient(90deg, #5eead4, #7cc4ff, #c084fc);
+      box-shadow: 0 0 14px rgba(124, 196, 255, 0.85); cursor: ns-resize;
+    }
+    #calib-handle {
+      position: absolute; left: 50%; top: -36px; transform: translateX(-50%);
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(14, 18, 30, 0.95); border: 1px solid rgba(132, 206, 255, 0.65);
+      color: #eef4ff; font-size: 12px; white-space: nowrap; cursor: grab;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+    #calib-done {
+      border: none; border-radius: 999px; padding: 3px 10px;
+      background: linear-gradient(135deg, #38bdf8, #a855f7);
+      color: #fff; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+  <div id="bubble"></div>
+  <div id="calib-overlay">
+    <div id="calib-line">
+      <div id="calib-handle">
+        <span>上下拖动对齐打字框上沿</span>
+        <button id="calib-done">完成</button>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { Live2DPetEngine } from '../engine/live2d-pet-engine.js';
+
+    const glCanvas = document.getElementById('gl-canvas');
+    const fxCanvas = document.getElementById('fx-canvas');
+    const bubbleEl = document.getElementById('bubble');
+    const calibOverlay = document.getElementById('calib-overlay');
+    const calibLine = document.getElementById('calib-line');
+    const calibDone = document.getElementById('calib-done');
+
+    let bubbleTimer = null;
+    function showBubble(text, ms = 3400, variant = 'normal') {
+      bubbleEl.classList.remove('variant-done', 'variant-thinking', 'variant-working', 'variant-error', 'variant-attention');
+      if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
+      if (!text) {
+        bubbleEl.classList.remove('visible');
+        return;
+      }
+      if (variant && variant !== 'normal') bubbleEl.classList.add(`variant-${variant}`);
+      bubbleEl.textContent = text;
+      bubbleEl.classList.add('visible');
+      updateBubblePos();
+      if (ms > 0) {
+        bubbleTimer = setTimeout(() => {
+          bubbleEl.classList.remove('visible', 'variant-done', 'variant-thinking', 'variant-working', 'variant-error', 'variant-attention');
+          bubbleTimer = null;
+        }, ms);
+      }
+    }
+
+    const boot = await window.petApi.getBootstrap();
+    let prefs = boot.prefs || {};
+    const initSurf = boot.detectedComposer || {
+      composerTopFromBottom: prefs.composerTopFromBottom || 188,
+      composerLeftRatio: prefs.composerLeftRatio || 0.04,
+      composerRightRatio: prefs.composerRightRatio || 0.50,
+    };
+
+    let lastHitBox = { x: -9999, y: -9999, halfW: 0, halfH: 0 };
+    function reportHitBoxIfChanged(force = false) {
+      if (!engine.ready) return;
+      const hb = engine.getHitBox();
+      if (
+        force ||
+        Math.abs(hb.x - lastHitBox.x) >= 2 ||
+        Math.abs(hb.y - lastHitBox.y) >= 2 ||
+        Math.abs(hb.halfW - lastHitBox.halfW) >= 2 ||
+        Math.abs(hb.halfH - lastHitBox.halfH) >= 2
+      ) {
+        lastHitBox = hb;
+        window.petApi.reportHitBox(hb);
+      }
+    }
+
+    function updateBubblePos() {
+      if (!bubbleEl.classList.contains('visible') || !engine.ready) return;
+      const a = engine.getBubbleAnchor();
+      bubbleEl.classList.toggle('below', Boolean(a.below));
+      bubbleEl.style.left = `${a.x}px`;
+      bubbleEl.style.top = `${a.y}px`;
+    }
+
+    const engine = new Live2DPetEngine(glCanvas, fxCanvas, {
+      rig: boot.rig,
+      format: 'webp',
+      mode: 'world',
+      prefer2D: true,
+      singleCanvas: true,
+      maxDpr: 1.5,
+      idleFps: 30,
+      autoStart: false,
+      globalMode: !prefs.followAntigravity,
+      petSize: prefs.petSize || 124,
+      behaviorMode: prefs.behaviorMode || 'roam',
+      showRobot: prefs.showRobot !== false,
+      surface: initSurf,
+      resolveAsset: (filename) => `../assets/rig/${filename}`,
+      onBubble: ({ text, ms, variant }) => showBubble(text, ms, variant),
+      onDoneAck: () => window.petApi.notifyDoneAck(),
+      onAfterStep: () => {
+        updateBubblePos();
+        reportHitBoxIfChanged();
+      },
+    });
+
+    await engine.load();
+    reportHitBoxIfChanged(true);
+
+    let isVisible = Boolean(boot.visible);
+    if (isVisible) {
+      engine.resize();
+      engine.start();
+      if (boot.state && boot.state.ts && Date.now() - boot.state.ts < 8000) {
+        engine.setAgentState(boot.state);
+      } else {
+        setTimeout(() => {
+          if (isVisible) engine.startPlayAction('wave', '来陪你一起干活啦，完成任务我会第一时间提醒你 ✦');
+        }, 450);
+      }
+    } else {
+      engine.clearCanvas();
+    }
+
+    let calibrating = false;
+    let menuOpen = false;
+    let suppressClickUntil = 0;
+    let pointerDownPos = null;
+    let grabbing = false;
+    let activePointerId = null;
+
+    function abortDrag(shouldDrop = true) {
+      const wasGrabbing = grabbing;
+      const hadDown = Boolean(pointerDownPos);
+      if (activePointerId !== null) {
+        try { glCanvas.releasePointerCapture(activePointerId); } catch {}
+        activePointerId = null;
+      }
+      pointerDownPos = null;
+      grabbing = false;
+      glCanvas.style.cursor = 'default';
+      if (hadDown || wasGrabbing) {
+        window.petApi.setDragging(false);
+      }
+      if (shouldDrop && wasGrabbing) {
+        engine.endGrab();
+      }
+    }
+
+    function finishDragOrClick(clientX, clientY, isClickButton = false) {
+      if (!pointerDownPos) return;
+      const wasGrabbing = grabbing;
+      if (activePointerId !== null) {
+        try { glCanvas.releasePointerCapture(activePointerId); } catch {}
+        activePointerId = null;
+      }
+      pointerDownPos = null;
+      grabbing = false;
+      window.petApi.setDragging(false);
+      glCanvas.style.cursor = engine.hitTest(clientX, clientY) ? 'grab' : 'default';
+      if (wasGrabbing) {
+        engine.endGrab();
+      } else if (isClickButton && !menuOpen && performance.now() >= suppressClickUntil) {
+        engine.handleClick(clientX, clientY);
+      }
+      reportHitBoxIfChanged(true);
+    }
+
+    function applyDragMove(winX, winY) {
+      if (!pointerDownPos) return;
+      if (!grabbing && Math.hypot(winX - pointerDownPos.x, winY - pointerDownPos.y) > 5) {
+        grabbing = true;
+        glCanvas.style.cursor = 'grabbing';
+        engine.beginGrab(pointerDownPos.x, pointerDownPos.y);
+      }
+      if (grabbing) {
+        engine.moveGrab(winX, winY);
+        reportHitBoxIfChanged();
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      engine.resize();
+      reportHitBoxIfChanged(true);
+      if (calibrating) positionCalibLine();
+    });
+
+    window.petApi.onVisibility((vis) => {
+      isVisible = Boolean(vis);
+      if (isVisible) {
+        engine.resize();
+        reportHitBoxIfChanged(true);
+        engine.start();
+      } else {
+        abortDrag(true);
+        if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
+        bubbleEl.classList.remove('visible', 'variant-done', 'variant-thinking', 'variant-working', 'variant-error', 'variant-attention');
+        engine.stop();
+        engine.clearCanvas();
+      }
+    });
+
+    window.petApi.onMenuState((open) => {
+      menuOpen = Boolean(open);
+      if (menuOpen) {
+        abortDrag(true);
+      } else {
+        suppressClickUntil = performance.now() + 250;
+      }
+    });
+
+    window.petApi.onCursor(({ winX, winY, clickThroughLocked }) => {
+      engine.setCursor(winX, winY);
+      if (calibrating || menuOpen || pointerDownPos || grabbing || performance.now() < suppressClickUntil) return;
+      const inside = !clickThroughLocked && engine.hitTest(winX, winY);
+      glCanvas.style.cursor = inside ? 'grab' : 'default';
+      if (inside) engine.handleHoverMove(winX, winY);
+    });
+
+    window.petApi.onDragMove(({ winX, winY }) => {
+      applyDragMove(winX, winY);
+    });
+
+    window.petApi.onForceEndDrag(() => {
+      abortDrag(true);
+      reportHitBoxIfChanged(true);
+    });
+
+    glCanvas.addEventListener('pointerdown', (e) => {
+      if (calibrating || menuOpen || performance.now() < suppressClickUntil || e.button !== 0) return;
+      if (!engine.hitTest(e.clientX, e.clientY)) return;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      activePointerId = e.pointerId;
+      grabbing = false;
+      try { glCanvas.setPointerCapture(e.pointerId); } catch {}
+      window.petApi.setDragging(true);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!pointerDownPos) return;
+      if ((e.buttons & 1) === 0) {
+        finishDragOrClick(e.clientX, e.clientY, false);
+        return;
+      }
+      applyDragMove(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!pointerDownPos) return;
+      finishDragOrClick(e.clientX, e.clientY, e.button === 0);
+    });
+
+    glCanvas.addEventListener('pointercancel', (e) => {
+      finishDragOrClick(e.clientX, e.clientY, false);
+    });
+
+    glCanvas.addEventListener('lostpointercapture', (e) => {
+      if (pointerDownPos) {
+        finishDragOrClick(e.clientX, e.clientY, false);
+      }
+    });
+
+    window.addEventListener('contextmenu', (e) => {
+      if (calibrating || menuOpen || grabbing) return;
+      if (engine.hitTest(e.clientX, e.clientY)) {
+        e.preventDefault();
+        abortDrag(false);
+        window.petApi.openContextMenu();
+      }
+    });
+
+    let calibDragging = false;
+    let calibTopFromBottom = prefs.composerTopFromBottom || 188;
+    function positionCalibLine() {
+      const left = window.innerWidth * (prefs.composerLeftRatio || 0.04);
+      const width = window.innerWidth * ((prefs.composerRightRatio || 0.50) - (prefs.composerLeftRatio || 0.04));
+      const y = Math.max(80, Math.min(window.innerHeight - 36, window.innerHeight - calibTopFromBottom));
+      calibLine.style.left = `${left}px`;
+      calibLine.style.width = `${width}px`;
+      calibLine.style.top = `${y}px`;
+      engine.setSurface({ composerTopFromBottom: calibTopFromBottom });
+    }
+
+    window.petApi.onCalibrate((on) => {
+      calibrating = on;
+      calibOverlay.classList.toggle('active', on);
+      if (on) {
+        calibTopFromBottom = prefs.composerTopFromBottom || 188;
+        positionCalibLine();
+      }
+    });
+
+    calibLine.addEventListener('pointerdown', (e) => {
+      if (e.target === calibDone) return;
+      calibDragging = true;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!calibDragging) return;
+      calibTopFromBottom = Math.max(40, Math.min(window.innerHeight - 80, window.innerHeight - e.clientY));
+      positionCalibLine();
+    });
+    window.addEventListener('pointerup', () => { calibDragging = false; });
+    calibDone.addEventListener('click', () => {
+      prefs.composerTopFromBottom = calibTopFromBottom;
+      window.petApi.calibrationDone({
+        composerTopFromBottom: calibTopFromBottom,
+        composerLeftRatio: prefs.composerLeftRatio || 0.04,
+        composerRightRatio: prefs.composerRightRatio || 0.50,
+      });
+      showBubble('打字框高度已手动校准 ✦', 2200);
+    });
+
+    window.petApi.onState((st) => {
+      engine.setAgentState(st);
+      reportHitBoxIfChanged(true);
+    });
+    window.petApi.onPose(({ pose, bubble }) => {
+      engine.triggerPose(pose, bubble);
+      reportHitBoxIfChanged(true);
+    });
+    window.petApi.onPlay(({ action, bubble, fromAutoPop, loop, subKind }) => {
+      engine.startPlayAction(action, bubble, {
+        fromAutoPop: Boolean(fromAutoPop),
+        loop: Boolean(loop),
+        subKind,
+      });
+      reportHitBoxIfChanged(true);
+    });
+    window.petApi.onSurface((surf) => {
+      if (!calibrating && surf && prefs.followAntigravity) engine.setSurface(surf);
+    });
+    window.petApi.onPrefs((next) => {
+      const prevMode = prefs.behaviorMode;
+      const prevGlobal = !prefs.followAntigravity;
+      prefs = next || prefs;
+      const nextGlobal = !prefs.followAntigravity;
+      engine.setPetSize(prefs.petSize || 124);
+      engine.setShowRobot(prefs.showRobot !== false);
+      if (nextGlobal !== prevGlobal) {
+        engine.setGlobalMode(nextGlobal);
+      }
+      if (!nextGlobal && !prefs.autoDetectComposer) {
+        engine.setSurface({
+          composerTopFromBottom: prefs.composerTopFromBottom || 188,
+          composerLeftRatio: prefs.composerLeftRatio || 0.04,
+          composerRightRatio: prefs.composerRightRatio || 0.50,
+        });
+      }
+      if (prefs.behaviorMode && prefs.behaviorMode !== prevMode) {
+        engine.setBehaviorMode(prefs.behaviorMode);
+      }
+      reportHitBoxIfChanged(true);
+    });
+  </script>
+</body>
+</html>

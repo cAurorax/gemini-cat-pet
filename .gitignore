@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Runtime & local state
+.runtime/
+*.log
+overlay.json
+prefs.json
+state.json
+data-dir.txt
+
+# Local working raw sheets
+assets/raw/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini

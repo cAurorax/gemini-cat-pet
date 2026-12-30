@@ -1,0 +1,227 @@
+{
+  "name": "Gemini Catgirl Chibi",
+  "version": 11,
+  "kind": "chibi-world",
+  "canvasSize": 512,
+  "files": {
+    "png": {
+      "idle": "chibi_idle.png",
+      "walk": "chibi_walk.png",
+      "sit": "chibi_sit.png",
+      "perch": "chibi_perch.png",
+      "grabbed": "chibi_grabbed.png",
+      "cling": "chibi_cling.png",
+      "idle_halfblink": "chibi_idle_halfblink.png",
+      "idle_blink": "chibi_idle_blink.png",
+      "idle_smile": "chibi_idle_smile.png",
+      "idle_shy": "chibi_idle_shy.png",
+      "sleep": "chibi_sleep.png",
+      "sit_smile": "chibi_sit_smile.png",
+      "walk_2": "chibi_walk_2.png",
+      "akimbo": "chibi_akimbo.png",
+      "wave_1": "chibi_wave_1.png",
+      "wave_2": "chibi_wave_2.png",
+      "happy_1": "chibi_happy_1.png",
+      "idle_talk": "chibi_idle_talk.png"
+    },
+    "webp": {
+      "idle": "chibi_idle.webp",
+      "walk": "chibi_walk.webp",
+      "sit": "chibi_sit.webp",
+      "perch": "chibi_perch.webp",
+      "grabbed": "chibi_grabbed.webp",
+      "cling": "chibi_cling.webp",
+      "idle_halfblink": "chibi_idle_halfblink.webp",
+      "idle_blink": "chibi_idle_blink.webp",
+      "idle_smile": "chibi_idle_smile.webp",
+      "idle_shy": "chibi_idle_shy.webp",
+      "sleep": "chibi_sleep.webp",
+      "sit_smile": "chibi_sit_smile.webp",
+      "walk_2": "chibi_walk_2.webp",
+      "akimbo": "chibi_akimbo.webp",
+      "wave_1": "chibi_wave_1.webp",
+      "wave_2": "chibi_wave_2.webp",
+      "happy_1": "chibi_happy_1.webp",
+      "idle_talk": "chibi_idle_talk.webp"
+    }
+  },
+  "anchors": {
+    "idle": {
+      "bbox": [
+        0.2109,
+        0.0781,
+        0.7852,
+        0.9629
+      ],
+      "footY": 0.9629
+    },
+    "walk": {
+      "bbox": [
+        0.2148,
+        0.0742,
+        0.7832,
+        0.9629
+      ],
+      "footY": 0.9629
+    },
+    "sit": {
+      "bbox": [
+        0.2246,
+        0.0918,
+        0.7715,
+        0.9707
+      ],
+      "footY": 0.9707,
+      "seatY": 0.7422
+    },
+    "perch": {
+      "bbox": [
+        0.1797,
+        0.1738,
+        0.8184,
+        0.9551
+      ],
+      "footY": 0.9551,
+      "pawY": 0.7363
+    },
+    "grabbed": {
+      "bbox": [
+        0.2012,
+        0.0918,
+        0.7969,
+        0.9629
+      ],
+      "footY": 0.9629,
+      "grabPivot": [
+        0.499,
+        0.2834
+      ]
+    },
+    "cling": {
+      "bbox": [
+        0.4355,
+        0.0703,
+        0.9668,
+        0.9258
+      ],
+      "footY": 0.9258,
+      "wallX": 0.9668
+    },
+    "idle_halfblink": {
+      "bbox": [
+        0.2148,
+        0.084,
+        0.7812,
+        0.957
+      ],
+      "footY": 0.957
+    },
+    "idle_blink": {
+      "bbox": [
+        0.2129,
+        0.082,
+        0.7812,
+        0.957
+      ],
+      "footY": 0.957
+    },
+    "idle_smile": {
+      "bbox": [
+        0.2363,
+        0.084,
+        0.8066,
+        0.957
+      ],
+      "footY": 0.957
+    },
+    "idle_shy": {
+      "bbox": [
+        0.2168,
+        0.0684,
+        0.7832,
+        0.957
+      ],
+      "footY": 0.957
+    },
+    "sleep": {
+      "bbox": [
+        0.166,
+        0.2207,
+        0.834,
+        0.9453
+      ],
+      "footY": 0.9453,
+      "pawY": 0.7424
+    },
+    "sit_smile": {
+      "bbox": [
+        0.2266,
+        0.1055,
+        0.7715,
+        0.9668
+      ],
+      "footY": 0.9668,
+      "seatY": 0.7429
+    },
+    "walk_2": {
+      "bbox": [
+        0.209,
+        0.0742,
+        0.7871,
+        0.9629
+      ],
+      "footY": 0.9629
+    },
+    "akimbo": {
+      "bbox": [
+        0.2109,
+        0.0762,
+        0.7852,
+        0.9629
+      ],
+      "footY": 0.9629
+    },
+    "wave_1": {
+      "bbox": [
+        0.209,
+        0.0742,
+        0.7871,
+        0.9629
+      ],
+      "footY": 0.9629
+    },
+    "wave_2": {
+      "bbox": [
+        0.1934,
+        0.0742,
+        0.7754,
+        0.9629
+      ],
+      "footY": 0.9629
+    },
+    "happy_1": {
+      "bbox": [
+        0.1973,
+        0.1055,
+        0.7988,
+        0.9629
+      ],
+      "footY": 0.9629
+    },
+    "idle_talk": {
+      "bbox": [
+        0.2441,
+        0.084,
+        0.8164,
+        0.9668
+      ],
+      "footY": 0.9668
+    }
+  },
+  "extras": {
+    "robot": {
+      "png": "cat_robot.png",
+      "webp": "cat_robot.webp"
+    }
+  }
+}
